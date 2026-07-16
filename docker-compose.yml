@@ -1,0 +1,32 @@
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      OPENLENS_DATABASE_URL: sqlite:////data/openlens.db
+      OPENLENS_CORS_ORIGINS: http://localhost:8080
+      OPENLENS_USER_AGENT: OpenLens/0.3 (local public-data research tool)
+      OPENLENS_SCHEDULER_ENABLED: "false"
+      OPENLENS_SCHEDULER_POLL_SECONDS: "30"
+    volumes:
+      - openlens-data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  web:
+    build:
+      context: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  openlens-data:
